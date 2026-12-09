@@ -883,7 +883,11 @@ const UpdateOrderPage = ({ id }: { id: string }) => {
 
         {/* --- Section 3: Order Lines --- */}
         <div className="space-y-6">
-          <HeaderSection headOrder={headOrder} setheadOrder={setheadOrder} />
+          <HeaderSection
+          headOrder={headOrder}
+          setheadOrder={setheadOrder}
+          customerId={job.customerId}
+        />
 
           <ItemsSection
             steelItems={job.steel ?? []}

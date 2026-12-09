@@ -263,13 +263,7 @@ const NewJobOrder = () => {
     };
   }, [searchCustomer, searchItem]);
 
-  useEffect(() => {
-    if (selectedCustomerId == null) return;
-    const selected = customers.find((c) => c.id === selectedCustomerId);
-    if (!selected) return;
-
-    setheadOrder((prev) => ({ ...prev, credit: selected.credit }));
-  }, [selectedCustomerId]);
+  // credit จะถูกดึงจากตาราง customer ใน HeaderSection เมื่อเลือกลูกค้า (ยังไม่เลือก = 30 วัน)
 
   useEffect(() => {
     const firstSteelType = steelTypes[0];
@@ -971,6 +965,7 @@ const NewJobOrder = () => {
                   <HeaderSection
                     headOrder={headOrder}
                     setheadOrder={setheadOrder}
+                    customerId={showForm ? null : selectedCustomerId}
                   />
 
                   <ItemsSection

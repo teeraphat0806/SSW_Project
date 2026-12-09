@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import {
   Card,
   CardContent,
@@ -14,9 +14,64 @@ import { HeadOrderType } from "@/types/order.types";
 type HeaderSectionProps = {
   headOrder: HeadOrderType;
   setheadOrder: React.Dispatch<React.SetStateAction<HeadOrderType>>;
+  /** ลูกค้าที่เลือกอยู่ ใช้ดึง credit จากตาราง customer มาเป็นค่า default */
+  customerId?: number | string | null;
 };
 
-export function HeaderSection({ headOrder, setheadOrder }: HeaderSectionProps) {
+const DEFAULT_CREDIT = 30;
+
+export function HeaderSection({
+  headOrder,
+  setheadOrder,
+  customerId,
+}: HeaderSectionProps) {
+  // เก็บ customerId ตอน mount ไว้ เพื่อไม่ให้ทับค่า credit เดิมของออเดอร์ตอนเปิดหน้าแก้ไข
+  const prevCustomerIdRef = useRef<string | null>(
+    customerId == null || customerId === "" ? null : String(customerId),
+  );
+  const setheadOrderRef = useRef(setheadOrder);
+  useEffect(() => {
+    setheadOrderRef.current = setheadOrder;
+  });
+
+  useEffect(() => {
+    const currentId =
+      customerId == null || customerId === "" ? null : String(customerId);
+    if (prevCustomerIdRef.current === currentId) return;
+    prevCustomerIdRef.current = currentId;
+    const update = (credit: number) =>
+      setheadOrderRef.current((prev) => ({ ...prev, credit }));
+
+    // ยังไม่ได้เลือกลูกค้า -> ใช้ 30 วันเป็นค่าหลัก
+    if (currentId == null) {
+      update(DEFAULT_CREDIT);
+      return;
+    }
+
+    let ignore = false;
+    const fetchCustomerCredit = async () => {
+      try {
+        const res = await fetch(`/api/customer/${currentId}`, {
+          cache: "no-store",
+        });
+        if (!res.ok) throw new Error("Failed to fetch customer");
+        const data: { credit?: number | null } | null = await res.json();
+        if (ignore) return;
+        const credit =
+          typeof data?.credit === "number" ? data.credit : DEFAULT_CREDIT;
+        update(credit);
+      } catch (err) {
+        console.error(err);
+        if (!ignore) update(DEFAULT_CREDIT);
+      }
+    };
+    fetchCustomerCredit();
+
+    return () => {
+      ignore = true;
+    };
+  }, [customerId]);
+
   const noNumberSpinnerClass =
     "[appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none";
 
