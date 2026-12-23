@@ -12,6 +12,7 @@ import {
   Sun,
   BaggageClaim,
   Printer,
+  FileChartColumn,
 } from "lucide-react";
 import { useSession, signOut } from "next-auth/react";
 import * as Avatar from "@radix-ui/react-avatar";
@@ -37,6 +38,11 @@ const MENU_ITEMS = [
         label: "ลูกค้า",
         icon: <UserRound size={20} />,
         href: "/customer-Dashboard",
+      },
+      {
+        label: "รายงานลูกค้า",
+        icon: <FileChartColumn size={20} />,
+        href: "/customer-report",
       },
       { label: "สินค้า", icon: <Boxes size={20} />, href: "/steel-Dashboard" },
       {

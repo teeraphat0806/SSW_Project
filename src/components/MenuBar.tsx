@@ -13,6 +13,7 @@ import {
   Boxes,
   BaggageClaim,
   Printer,
+  FileChartColumn,
 } from "lucide-react";
 import Link from "next/link";
 import { signOut, useSession } from "next-auth/react";
@@ -75,6 +76,11 @@ export default function NavbarWithSidebar() {
             icon={<UserRound size={20} />}
             label="ลูกค้า"
             href="/customer-Dashboard"
+          />
+          <SidebarItem
+            icon={<FileChartColumn size={20} />}
+            label="รายงานลูกค้า"
+            href="/customer-report"
           />
           <SidebarItem
             icon={<Boxes size={20} />}
