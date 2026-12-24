@@ -168,9 +168,6 @@ const safeNum = (v: unknown) => {
   return Number.isFinite(n) ? n : 0;
 };
 
-const documentNoLabel = (no: number | null) =>
-  no ? `เลขที่ ${no}` : "ที่ยังไม่ออกเลขที่";
-
 export async function PATCH(
   req: NextRequest,
   context: { params: Promise<{ id: string }> },
@@ -202,39 +199,7 @@ export async function PATCH(
     const updated = await prisma.$transaction(async (tx) => {
       const existing = await tx.orderPO.findUnique({
         where: { id: poId },
-        select: {
-          id: true,
-          customerId: true,
-          billId: true,
-          quotationId: true,
-          // ใบวางบิลและใบเสร็จรับเงินที่ออกจากออเดอร์นี้ (ถ้ามี)
-          Invoice: {
-            select: {
-              statementItem: {
-                select: {
-                  statement: {
-                    select: {
-                      id: true,
-                      statementNo: true,
-                      _count: { select: { items: true } },
-                    },
-                  },
-                },
-              },
-              acquittanceItem: {
-                select: {
-                  acquittance: {
-                    select: {
-                      id: true,
-                      acquittanceNo: true,
-                      _count: { select: { items: true } },
-                    },
-                  },
-                },
-              },
-            },
-          },
-        },
+        select: { id: true, billId: true, quotationId: true },
       });
       if (!existing) throw new Error("Order not found");
 
@@ -313,43 +278,6 @@ export async function PATCH(
         orderUpdates.customerId = customerid;
         billUpdates.customerId = customerid;
         quotationUpdates.customerId = customerid;
-
-        // เปลี่ยนลูกค้าแล้ว ใบวางบิลและใบเสร็จรับเงินต้องเปลี่ยนตามด้วย
-        if (existing.customerId !== customerid) {
-          const statement = existing.Invoice?.statementItem?.statement;
-          const acquittance = existing.Invoice?.acquittanceItem?.acquittance;
-
-          // เอกสารที่รวมหลายออเดอร์เปลี่ยนไม่ได้ เพราะออเดอร์อื่นยังเป็นของลูกค้าเดิม
-          const sharedDocuments: string[] = [];
-          if (statement && statement._count.items > 1) {
-            sharedDocuments.push(
-              `ใบวางบิล${documentNoLabel(statement.statementNo)}`,
-            );
-          }
-          if (acquittance && acquittance._count.items > 1) {
-            sharedDocuments.push(
-              `ใบเสร็จรับเงิน${documentNoLabel(acquittance.acquittanceNo)}`,
-            );
-          }
-          if (sharedDocuments.length > 0) {
-            throw new Error(
-              `เปลี่ยนลูกค้าไม่ได้ เพราะออเดอร์นี้อยู่ใน${sharedDocuments.join(" และ")} ร่วมกับออเดอร์อื่น กรุณานำออเดอร์นี้ออกจากเอกสารดังกล่าวก่อน`,
-            );
-          }
-
-          if (statement) {
-            await tx.statement.update({
-              where: { id: statement.id },
-              data: { customerId: customerid },
-            });
-          }
-          if (acquittance) {
-            await tx.acquittance.update({
-              where: { id: acquittance.id },
-              data: { customerId: customerid },
-            });
-          }
-        }
       }
       const updateAll = [];
       // Object.keys() จะได้เป็น array ของชื่อฟิลด์ที่มีการอัปเดต แล้วค่อยเช็กทีเดียวตอนจะสั่ง update จริงๆ ว่ามีอะไรบ้าง ถ้ามีอย่างน้อย 1 ฟิลด์ถึงจะสั่ง update
